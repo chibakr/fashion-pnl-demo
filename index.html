@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Thread & Form — Financial Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f4f5f7;
+    color: #1a1d23;
+    min-height: 100vh;
+  }
+
+  header {
+    background: #fff;
+    border-bottom: 1px solid #e8eaed;
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+    background: #1a1d23;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 16px;
+  }
+
+  .brand-name {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    color: #6b7280;
+    margin-top: 1px;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .period-badge {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 20px;
+  }
+
+  .sync-note {
+    font-size: 12px;
+    color: #9ca3af;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 28px 32px;
+  }
+
+  .page-title {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    margin-bottom: 6px;
+  }
+
+  .page-sub {
+    font-size: 14px;
+    color: #6b7280;
+    margin-bottom: 28px;
+  }
+
+  /* KPI CARDS */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .kpi-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px 22px;
+    border: 1px solid #e8eaed;
+  }
+
+  .kpi-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+  }
+
+  .kpi-value {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.8px;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .kpi-value.green { color: #059669; }
+  .kpi-value.red { color: #dc2626; }
+  .kpi-value.blue { color: #2563eb; }
+
+  .kpi-delta {
+    font-size: 12px;
+    color: #6b7280;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .delta-up { color: #059669; }
+  .delta-down { color: #dc2626; }
+
+  /* CHARTS ROW */
+  .charts-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 22px 24px;
+    border: 1px solid #e8eaed;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+  }
+
+  .card-sub {
+    font-size: 12px;
+    color: #9ca3af;
+    margin-top: 2px;
+  }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #6b7280;
+  }
+
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .chart-wrap {
+    position: relative;
+    height: 220px;
+  }
+
+  /* P&L TABLE */
+  .table-card {
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid #e8eaed;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+
+  .table-header {
+    padding: 18px 24px;
+    border-bottom: 1px solid #f3f4f6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .source-badge {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-weight: 600;
+  }
+
+  .source-boa { background: #dbeafe; color: #1d4ed8; }
+  .source-amex { background: #fef3c7; color: #92400e; }
+  .source-shopify { background: #d1fae5; color: #065f46; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 12px 24px;
+    background: #fafafa;
+    border-bottom: 1px solid #f3f4f6;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid #f9fafb;
+    transition: background 0.1s;
+  }
+
+  tbody tr:hover { background: #fafafa; }
+  tbody tr:last-child { border-bottom: none; }
+
+  tbody td {
+    padding: 13px 24px;
+    font-size: 13px;
+    color: #374151;
+  }
+
+  .amount-positive { color: #059669; font-weight: 600; }
+  .amount-negative { color: #dc2626; font-weight: 600; }
+
+  .category-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 10px;
+    background: #f3f4f6;
+    color: #374151;
+  }
+
+  /* MONTHLY P&L SUMMARY */
+  .monthly-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .month-card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 16px;
+    border: 1px solid #e8eaed;
+    text-align: center;
+  }
+
+  .month-name {
+    font-size: 11px;
+    font-weight: 700;
+    color: #9ca3af;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+  }
+
+  .month-rev {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1a1d23;
+    margin-bottom: 3px;
+  }
+
+  .month-exp {
+    font-size: 12px;
+    color: #dc2626;
+    margin-bottom: 8px;
+  }
+
+  .month-net {
+    font-size: 14px;
+    font-weight: 700;
+    color: #059669;
+    padding-top: 8px;
+    border-top: 1px solid #f3f4f6;
+  }
+
+  .month-net.loss { color: #dc2626; }
+
+  .margin-bar {
+    height: 4px;
+    background: #f3f4f6;
+    border-radius: 2px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+
+  .margin-fill {
+    height: 100%;
+    background: #059669;
+    border-radius: 2px;
+  }
+
+  footer {
+    text-align: center;
+    padding: 24px;
+    font-size: 12px;
+    color: #d1d5db;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">T</div>
+    <div>
+      <div class="brand-name">Thread & Form</div>
+      <div class="brand-sub">Financial Dashboard</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="period-badge">Oct 2025 – Mar 2026</span>
+    <span class="sync-note">Last synced: Mar 14, 2026 · 3 sources connected</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="page-title">Financial Overview</div>
+  <div class="page-sub">Auto-normalized from Bank of America, Amex, and Shopify Payments CSVs</div>
+
+  <!-- KPI CARDS -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">YTD Revenue</div>
+      <div class="kpi-value blue">$89,700</div>
+      <div class="kpi-delta"><span class="delta-up">↑ 18%</span> vs prior period</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">YTD Expenses</div>
+      <div class="kpi-value red">$58,500</div>
+      <div class="kpi-delta"><span class="delta-up">↓ 4%</span> vs prior period</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Net Profit</div>
+      <div class="kpi-value green">$31,200</div>
+      <div class="kpi-delta"><span class="delta-up">↑ 34%</span> vs prior period</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg Profit Margin</div>
+      <div class="kpi-value">34.8%</div>
+      <div class="kpi-delta"><span class="delta-up">↑ 5.2pp</span> vs prior period</div>
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="charts-row">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Monthly P&L</div>
+          <div class="card-sub">Revenue vs Expenses vs Net Profit</div>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#2563eb"></div>Revenue</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#f87171"></div>Expenses</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#34d399"></div>Net Profit</div>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="plChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Expense Breakdown</div>
+          <div class="card-sub">YTD by category</div>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="expenseChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- MONTHLY SUMMARY CARDS -->
+  <div style="font-size:14px;font-weight:700;letter-spacing:-0.2px;margin-bottom:14px;">Monthly Summary</div>
+  <div class="monthly-grid">
+    <div class="month-card">
+      <div class="month-name">Oct 25</div>
+      <div class="month-rev">$12,400</div>
+      <div class="month-exp">−$8,200</div>
+      <div class="month-net">+$4,200</div>
+      <div class="margin-bar"><div class="margin-fill" style="width:34%"></div></div>
+    </div>
+    <div class="month-card">
+      <div class="month-name">Nov 25</div>
+      <div class="month-rev">$18,600</div>
+      <div class="month-exp">−$11,300</div>
+      <div class="month-net">+$7,300</div>
+      <div class="margin-bar"><div class="margin-fill" style="width:39%"></div></div>
+    </div>
+    <div class="month-card">
+      <div class="month-name">Dec 25</div>
+      <div class="month-rev">$24,200</div>
+      <div class="month-exp">−$14,100</div>
+      <div class="month-net">+$10,100</div>
+      <div class="margin-bar"><div class="margin-fill" style="width:42%"></div></div>
+    </div>
+    <div class="month-card">
+      <div class="month-name">Jan 26</div>
+      <div class="month-rev">$9,800</div>
+      <div class="month-exp">−$7,600</div>
+      <div class="month-net">+$2,200</div>
+      <div class="margin-bar"><div class="margin-fill" style="width:22%"></div></div>
+    </div>
+    <div class="month-card">
+      <div class="month-name">Feb 26</div>
+      <div class="month-rev">$11,200</div>
+      <div class="month-exp">−$8,100</div>
+      <div class="month-net">+$3,100</div>
+      <div class="margin-bar"><div class="margin-fill" style="width:28%"></div></div>
+    </div>
+    <div class="month-card">
+      <div class="month-name">Mar 26</div>
+      <div class="month-rev">$13,500</div>
+      <div class="month-exp">−$9,200</div>
+      <div class="month-net">+$4,300</div>
+      <div class="margin-bar"><div class="margin-fill" style="width:32%"></div></div>
+    </div>
+  </div>
+
+  <!-- TRANSACTION LEDGER -->
+  <div class="table-card">
+    <div class="table-header">
+      <div>
+        <div class="card-title">Transaction Ledger</div>
+        <div class="card-sub">Auto-normalized from 3 CSV sources · 284 transactions</div>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Description</th>
+          <th>Category</th>
+          <th>Source</th>
+          <th style="text-align:right">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Mar 13, 2026</td>
+          <td>Shopify Payout — Spring Collection</td>
+          <td><span class="category-tag">Shopify Sales</span></td>
+          <td><span class="source-badge source-shopify">Shopify</span></td>
+          <td style="text-align:right" class="amount-positive">+$3,240.00</td>
+        </tr>
+        <tr>
+          <td>Mar 12, 2026</td>
+          <td>FASHIONSNAP FABRICS #4821</td>
+          <td><span class="category-tag">Fabric & Materials</span></td>
+          <td><span class="source-badge source-amex">Amex</span></td>
+          <td style="text-align:right" class="amount-negative">−$1,180.00</td>
+        </tr>
+        <tr>
+          <td>Mar 11, 2026</td>
+          <td>META ADS MANAGER *CAMPAIGN</td>
+          <td><span class="category-tag">Marketing & Ads</span></td>
+          <td><span class="source-badge source-amex">Amex</span></td>
+          <td style="text-align:right" class="amount-negative">−$420.00</td>
+        </tr>
+        <tr>
+          <td>Mar 10, 2026</td>
+          <td>NOTONTHEHIGHST WHOLESALE PMT</td>
+          <td><span class="category-tag">Wholesale Orders</span></td>
+          <td><span class="source-badge source-boa">Bank of America</span></td>
+          <td style="text-align:right" class="amount-positive">+$2,800.00</td>
+        </tr>
+        <tr>
+          <td>Mar 09, 2026</td>
+          <td>SHIPBOB FULFILLMENT 3091</td>
+          <td><span class="category-tag">Shipping & Fulfillment</span></td>
+          <td><span class="source-badge source-boa">Bank of America</span></td>
+          <td style="text-align:right" class="amount-negative">−$612.00</td>
+        </tr>
+        <tr>
+          <td>Mar 08, 2026</td>
+          <td>SHOPIFY MONTHLY PLAN</td>
+          <td><span class="category-tag">Platform Fees</span></td>
+          <td><span class="source-badge source-amex">Amex</span></td>
+          <td style="text-align:right" class="amount-negative">−$79.00</td>
+        </tr>
+        <tr>
+          <td>Mar 07, 2026</td>
+          <td>Shopify Payout — Flash Sale</td>
+          <td><span class="category-tag">Shopify Sales</span></td>
+          <td><span class="source-badge source-shopify">Shopify</span></td>
+          <td style="text-align:right" class="amount-positive">+$1,890.00</td>
+        </tr>
+        <tr>
+          <td>Mar 06, 2026</td>
+          <td>SPRING TEXTILE FAIR — BOOTH FEE</td>
+          <td><span class="category-tag">Trade Shows</span></td>
+          <td><span class="source-badge source-boa">Bank of America</span></td>
+          <td style="text-align:right" class="amount-negative">−$850.00</td>
+        </tr>
+        <tr>
+          <td>Mar 05, 2026</td>
+          <td>ATELIER STUDIO RENT — MARCH</td>
+          <td><span class="category-tag">Studio & Office</span></td>
+          <td><span class="source-badge source-boa">Bank of America</span></td>
+          <td style="text-align:right" class="amount-negative">−$1,400.00</td>
+        </tr>
+        <tr>
+          <td>Mar 04, 2026</td>
+          <td>REFUND — ORDER #TF-8821</td>
+          <td><span class="category-tag">Refunds</span></td>
+          <td><span class="source-badge source-shopify">Shopify</span></td>
+          <td style="text-align:right" class="amount-negative">−$148.00</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<footer>Thread & Form · Financial Dashboard · Built with Google Sheets + Apps Script · Data normalized from Bank of America, Amex, Shopify Payments</footer>
+
+<script>
+// Monthly P&L Bar Chart
+const months = ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'];
+const revenue = [12400, 18600, 24200, 9800, 11200, 13500];
+const expenses = [8200, 11300, 14100, 7600, 8100, 9200];
+const netProfit = [4200, 7300, 10100, 2200, 3100, 4300];
+
+new Chart(document.getElementById('plChart'), {
+  type: 'bar',
+  data: {
+    labels: months,
+    datasets: [
+      {
+        label: 'Revenue',
+        data: revenue,
+        backgroundColor: 'rgba(37, 99, 235, 0.85)',
+        borderRadius: 5,
+        borderSkipped: false,
+      },
+      {
+        label: 'Expenses',
+        data: expenses,
+        backgroundColor: 'rgba(248, 113, 113, 0.85)',
+        borderRadius: 5,
+        borderSkipped: false,
+      },
+      {
+        label: 'Net Profit',
+        data: netProfit,
+        type: 'line',
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+        borderWidth: 2.5,
+        pointBackgroundColor: '#10b981',
+        pointRadius: 4,
+        tension: 0.4,
+        fill: true,
+        yAxisID: 'y',
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` $${ctx.raw.toLocaleString()}`
+        }
+      }
+    },
+    scales: {
+      x: { grid: { display: false }, border: { display: false } },
+      y: {
+        grid: { color: '#f3f4f6' },
+        border: { display: false },
+        ticks: { callback: v => '$' + (v/1000) + 'k' }
+      }
+    }
+  }
+});
+
+// Expense Donut
+new Chart(document.getElementById('expenseChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Fabric & Materials', 'Shipping', 'Marketing', 'Manufacturing', 'Trade Shows', 'Studio', 'Platform Fees', 'Other'],
+    datasets: [{
+      data: [18200, 8400, 7600, 9800, 4200, 5600, 2800, 1900],
+      backgroundColor: [
+        '#1e40af', '#3b82f6', '#60a5fa', '#93c5fd',
+        '#fbbf24', '#f87171', '#34d399', '#d1d5db'
+      ],
+      borderWidth: 0,
+      hoverOffset: 6
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '68%',
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: {
+          font: { size: 11 },
+          padding: 10,
+          boxWidth: 10,
+          boxHeight: 10
+        }
+      },
+      tooltip: {
+        callbacks: {
+          label: ctx => ` $${ctx.raw.toLocaleString()}`
+        }
+      }
+    }
+  }
+});
+</script>
+</body>
+</html>
